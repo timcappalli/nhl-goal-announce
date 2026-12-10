@@ -12,6 +12,8 @@ test('getOrdinal', () => {
 test('timeToSpeech (raw, the default)', () => {
   assert.equal(timeToSpeech('05:00'), '5 minutes');
   assert.equal(timeToSpeech('00:15'), '15 seconds');
+  assert.equal(timeToSpeech('01:00'), '1 minute');
+  assert.equal(timeToSpeech('00:01'), '1 second');
   assert.equal(timeToSpeech('12:03'), '12:03');
   assert.equal(timeToSpeech(null), '');
   assert.equal(timeToSpeech('garbage'), 'garbage');

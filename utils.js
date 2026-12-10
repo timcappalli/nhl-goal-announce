@@ -92,9 +92,9 @@ export function timeToSpeech(rawTime) {
     return rawTime;
   }
   if (seconds === 0) {
-    return `${minutes} minutes`;
+    return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
   } else if (minutes === 0) {
-    return `${seconds} seconds`;
+    return `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
   } else if (TIME_ANNOUNCE === 'raw') {
     return rawTime;
   } else if (TIME_ANNOUNCE === 'human') {
