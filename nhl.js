@@ -86,7 +86,8 @@ export async function getGoalAnnouncement(gameId, announceName, team) {
       return { status: "NOT_STARTED", data: "" };
     }
 
-    const mostRecentGoal = jsonData.summary.scoring.at(-1).goals.at(-1) || null;
+    // Only the latest period is checked on purpose: earlier-period goals would replay stale announcements in HA
+    const mostRecentGoal = jsonData.summary?.scoring?.at(-1)?.goals?.at(-1) ?? null;
     if (mostRecentGoal === null) {
       return { status: "NO_GOALS", data: "" };
     }
