@@ -1,2 +1,52 @@
 [tools]
 node = "26"
+
+[env]
+IMAGE_NAME = "nhl-goal-announce"
+DOCKER_HOST_REGISTRY = "ghcr.io/timcappalli"
+
+[tasks.bump]
+description = "Set the date-based version in package.json, package-lock.json and Dockerfile (defaults to today)"
+usage = '''
+arg "[version]" help="Version as YYYY.MM.DD (default: today's date)"
+'''
+# npm pkg set, not npm version: npm version strips leading zeros (2026.01.05 -> 2026.1.5)
+run = '''
+set -e
+v="${usage_version:-$(date +%Y.%m.%d)}"
+npm pkg set version="$v"
+npm install --package-lock-only --ignore-scripts --no-audit --no-fund >/dev/null
+node -e '
+  const fs = require("fs");
+  const s = fs.readFileSync("Dockerfile", "utf8");
+  if (!/^ARG VERSION=/m.test(s)) throw new Error("No ARG VERSION= line in Dockerfile");
+  fs.writeFileSync("Dockerfile", s.replace(/^ARG VERSION=.*$/m, "ARG VERSION=" + process.argv[1]));
+' "$v"
+echo "Version set to $v"
+'''
+
+[tasks."dbuild"]
+description = "Build docker image with a specific version"
+usage = """
+arg "[version]" default="latest" help="The docker image version tag"
+"""
+run = "docker buildx build --platform linux/amd64,linux/arm64 -t $IMAGE_NAME:{{ usage.version }} ."
+
+[tasks."dbuild:release"]
+description = "Build, tag, and push docker images for version and latest"
+usage = """
+arg "[version]" default="latest" help="The docker image version tag"
+"""
+run = "docker buildx build --platform linux/amd64,linux/arm64 --push -t $DOCKER_HOST_REGISTRY/$IMAGE_NAME:{{ usage.version }} -t $DOCKER_HOST_REGISTRY/$IMAGE_NAME:latest ."
+
+[tasks."dbuild:release:direct"]
+description = "Build, tag, and push docker images for version and latest direct to host (internal)"
+usage = """
+arg "[version]" default="latest" help="The docker image version tag"
+"""
+run = [
+    "docker buildx build --platform linux/amd64,linux/arm64 -t $IMAGE_NAME:{{ usage.version }} .",
+    "docker tag $IMAGE_NAME:{{ usage.version }} $IMAGE_NAME:latest",
+    "docker pussh $IMAGE_NAME:{{ usage.version }} $DOCKER_HOST_REGISTRY",
+    "docker pussh $IMAGE_NAME:latest $DOCKER_HOST_REGISTRY"
+]
