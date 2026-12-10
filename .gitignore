@@ -1,5 +1,19 @@
-junk/
-sample/
-node_modules/
+# Ignore everything at the repo root by default...
+/*
+
+# ...then allow project files
+!/.gitignore
+!/.dockerignore
+!/Dockerfile
+!/LICENSE
+!/README.md
+!/mise.toml
+!/package.json
+!/package-lock.json
+!/*.js
+!/test/
+
+# Never commit these, even inside allowed folders
 .env
 .DS_Store
+node_modules/

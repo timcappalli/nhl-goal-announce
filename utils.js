@@ -1,5 +1,4 @@
-import 'dotenv/config';
-const DEBUG = process.env.DEBUG || false;
+const DEBUG = process.env.DEBUG === 'true';
 const TIME_ANNOUNCE = process.env.TIME_ANNOUNCE || 'raw';
 
 export function getOrdinal(n) {
@@ -18,15 +17,15 @@ export function getOrdinal(n) {
   return ord;
 };
 
-export function debugLog(message) {
+export function debugLog(...args) {
   if (DEBUG) {
-    console.log(message);
+    console.log(...args);
   }
 }
 
-export function debugError(message) {
+export function debugError(...args) {
   if (DEBUG) {
-    console.error(message);
+    console.error(...args);
   }
 }
 
@@ -93,9 +92,9 @@ export function timeToSpeech(rawTime) {
     return rawTime;
   }
   if (seconds === 0) {
-    return `${minutes} minutes`;
+    return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
   } else if (minutes === 0) {
-    return `${seconds} seconds`;
+    return `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
   } else if (TIME_ANNOUNCE === 'raw') {
     return rawTime;
   } else if (TIME_ANNOUNCE === 'human') {
