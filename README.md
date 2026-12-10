@@ -52,6 +52,7 @@ This is the is a more detail endpoint which returns the announcement as well as 
 | `NO_GAMES`      | No game found for the configured team today          |
 | `OPPOSING_GOAL` | The most recent goal was scored by the opposing team |
 | `NOT_STARTED`   | The game has not started yet                         |
+| `GAME_OVER`     | The game is over and the final result is official    |
 | `ERROR`         | An error occurred fetching or processing goal data   |
 
 **/getGameId**

@@ -82,6 +82,11 @@ export async function getGoalAnnouncement(gameId, announceName, team) {
 
     utils.debugLog(`Game State: ${jsonData.gameState}`);
 
+    // OFF only, not FINAL: FINAL is set the instant an OT winner goes in, and that goal still needs announcing
+    if (jsonData.gameState === 'OFF') {
+      return { status: "GAME_OVER", data: "" };
+    }
+
     if (!['LIVE', 'CRIT', 'FINAL'].includes(jsonData.gameState)) {
       return { status: "NOT_STARTED", data: "" };
     }
