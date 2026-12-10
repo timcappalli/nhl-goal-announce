@@ -112,6 +112,16 @@ app.get('/config', (req, res) => {
 
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`v${pkgJson.version}. Configured for ${TEAM_ABBREV}. Listening on port ${PORT}. Debug mode: ${DEBUG}.`);
 });
+
+// Docker sends SIGTERM on stop; without a handler, Node as PID 1 ignores it and gets killed after 10s
+function shutdown(signal) {
+  console.log(`${signal} received, shutting down.`);
+  server.close(() => process.exit(0));
+  server.closeIdleConnections();
+  setTimeout(() => process.exit(0), 3000).unref();
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);

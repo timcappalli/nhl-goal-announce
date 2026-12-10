@@ -1,12 +1,15 @@
-FROM node:26-alpine AS builder
+# Same hardened image family for build and runtime (the -dev variant adds npm and a shell)
+# Pinned by multi-platform index digest; update with: docker buildx imagetools inspect dhi.io/node:26[-dev]
+FROM dhi.io/node:26-dev@sha256:16766375b9d473df999760ff730a4fa327152bf2daf9bb874fc9b6eaa2a1fe66 AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev
 
-FROM dhi.io/node:26
+FROM dhi.io/node:26@sha256:c20350296f22c621dfe9dea5fc50d149721b6261c20a1862e069caf076ab2b47
 WORKDIR /app
+ENV NODE_ENV=production
 COPY --from=builder --chown=node:node /app/node_modules ./node_modules
-COPY --chown=node:node . /app
+COPY --chown=node:node package.json app.js nhl.js utils.js ./
 
 # Hardened runtime has no shell or curl, so probe with node itself
 HEALTHCHECK --interval=5m --timeout=5s --start-period=30s --start-interval=5s --retries=3 \

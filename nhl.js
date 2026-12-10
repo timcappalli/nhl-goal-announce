@@ -1,61 +1,93 @@
 import * as utils from './utils.js';
 
 const TZ_NAME = process.env.TZ_NAME || 'America/New_York';
+const API_BASE = 'https://api-web.nhle.com/v1';
+const FETCH_TIMEOUT_MS = 5000;
+const NO_GAME_TTL_MS = 60 * 60 * 1000;   // re-check the schedule hourly on days without a game
+const ROSTER_RETRY_MS = 5 * 60 * 1000;   // after a failed roster fetch, wait before trying again
 
-const dateIdMap = new Map();
+// Only today's lookup is kept; a new date replaces it
+let today = { date: null, gameId: null, season: null, checkedAt: 0 };
 let roster = [];
+let rosterAttemptAt = 0;
+
+// For tests only
+export function _resetCache() {
+  today = { date: null, gameId: null, season: null, checkedAt: 0 };
+  roster = [];
+  rosterAttemptAt = 0;
+}
+
+async function fetchJson(path) {
+  const response = await fetch(`${API_BASE}${path}`, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status} for ${path}`);
+  }
+  return response.json();
+}
 
 async function fetchTeamRoster(team, season) {
-  const response = await fetch(`https://api-web.nhle.com/v1/roster/${team}/${season}`);
-  if (!response.ok) {
-    throw new Error(`fetchTeamRoster: HTTP error! status: ${response.status}`);
-  }
-  const jsonData = await response.json();
+  const jsonData = await fetchJson(`/roster/${team}/${season}`);
   return [...jsonData.forwards, ...jsonData.defensemen, ...jsonData.goalies];
+}
+
+async function ensureRoster(team, season) {
+  if (roster.length > 0 || Date.now() - rosterAttemptAt < ROSTER_RETRY_MS) {
+    return;
+  }
+  rosterAttemptAt = Date.now();
+  try {
+    roster = await fetchTeamRoster(team, season);
+  } catch (error) {
+    utils.debugError("fetchTeamRoster: Error fetching or processing data:", error);
+    roster = [];
+  }
 }
 
 export async function fetchTodaysGameId(team) {
   const cDate = utils.getLocalDate(TZ_NAME);
   utils.debugLog(`Date: ${cDate}`);
 
-  if (dateIdMap.has(cDate) && roster.length > 0) {
-    utils.debugLog("Game ID is cached!");
-    return { status: 1, data: dateIdMap.get(cDate) };
+  if (today.date === cDate) {
+    if (today.gameId) {
+      utils.debugLog("Game ID is cached!");
+      await ensureRoster(team, today.season);
+      return { status: 1, data: today.gameId };
+    }
+    if (Date.now() - today.checkedAt < NO_GAME_TTL_MS) {
+      utils.debugLog("No game today (cached).");
+      return { status: 0 };
+    }
   }
 
   utils.debugLog("Game ID is not cached. Fetching...");
+  let games;
   try {
-    const response = await fetch(`https://api-web.nhle.com/v1/club-schedule/${team}/week/now`);
-    if (!response.ok) {
-      utils.debugError(`fetchTodaysGameId: HTTP error! status: ${response.status}`);
-      return { status: 0 };
-    }
-    const { games } = await response.json();
-    utils.debugLog(`Schedule Response: ${JSON.stringify(games, null, 2)}`);
-
-    const game = games.find(g => g.gameDate === cDate);
-    utils.debugLog(game);
-
-    if (!game) {
-      utils.debugLog("No game found for today.");
-      return { status: 0 };
-    }
-
-    const gameId = String(game.id);
-    dateIdMap.set(cDate, gameId);
-
-    try {
-      roster = await fetchTeamRoster(team, game.season);
-    } catch (error) {
-      utils.debugError("fetchTeamRoster: Error fetching or processing data:", error);
-      roster = [];
-    }
-
-    return { status: 1, data: gameId };
+    ({ games } = await fetchJson(`/club-schedule/${team}/week/now`));
   } catch (error) {
+    // Not cached, so the next request tries again
     utils.debugError("fetchTodaysGameId: Error fetching or processing data:", error);
     return { status: 0 };
   }
+  utils.debugLog(`Schedule Response: ${JSON.stringify(games, null, 2)}`);
+
+  const game = games.find(g => g.gameDate === cDate);
+  utils.debugLog(game);
+
+  if (today.date !== cDate) {
+    // New day: refresh the roster too, in case of trades or call-ups
+    roster = [];
+    rosterAttemptAt = 0;
+  }
+  today = { date: cDate, gameId: game ? String(game.id) : null, season: game?.season ?? null, checkedAt: Date.now() };
+
+  if (!game) {
+    utils.debugLog("No game found for today.");
+    return { status: 0 };
+  }
+
+  await ensureRoster(team, today.season);
+  return { status: 1, data: today.gameId };
 }
 
 export function getSweaterNumber(playerId, roster) {
@@ -74,11 +106,7 @@ function mapAssist(assist) {
 
 export async function getGoalAnnouncement(gameId, announceName, team) {
   try {
-    const response = await fetch(`https://api-web.nhle.com/v1/gamecenter/${gameId}/landing`);
-    if (!response.ok) {
-      throw new Error(`getGoalAnnouncement: HTTP error! status: ${response.status}`);
-    }
-    const jsonData = await response.json();
+    const jsonData = await fetchJson(`/gamecenter/${gameId}/landing`);
 
     utils.debugLog(`Game State: ${jsonData.gameState}`);
 
