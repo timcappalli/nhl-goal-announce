@@ -1,5 +1,4 @@
-import 'dotenv/config';
-const DEBUG = process.env.DEBUG || false;
+const DEBUG = process.env.DEBUG === 'true';
 const TIME_ANNOUNCE = process.env.TIME_ANNOUNCE || 'raw';
 
 export function getOrdinal(n) {
@@ -18,15 +17,15 @@ export function getOrdinal(n) {
   return ord;
 };
 
-export function debugLog(message) {
+export function debugLog(...args) {
   if (DEBUG) {
-    console.log(message);
+    console.log(...args);
   }
 }
 
-export function debugError(message) {
+export function debugError(...args) {
   if (DEBUG) {
-    console.error(message);
+    console.error(...args);
   }
 }
 

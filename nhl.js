@@ -1,5 +1,4 @@
 import * as utils from './utils.js';
-import 'dotenv/config';
 
 const TZ_NAME = process.env.TZ_NAME || 'America/New_York';
 
@@ -107,6 +106,7 @@ export async function getGoalAnnouncement(gameId, announceName, team) {
     const goalCountRaw = mostRecentGoal.goalsToDate;
     const goalCount = `${goalCountRaw}${utils.getOrdinal(goalCountRaw)}`;
     const scoredBy = `${goalFirst} ${goalLast}`;
+    const scorerPhrase = goalSweater != null ? `number ${goalSweater}, ${scoredBy}` : scoredBy;
     const ppg = mostRecentGoal.strength === "pp";
     const shg = mostRecentGoal.strength === "sh";
     const pTime = utils.timeToSpeech(mostRecentGoal.timeInPeriod);
@@ -126,12 +126,12 @@ export async function getGoalAnnouncement(gameId, announceName, team) {
       const [a0, a1] = mostRecentGoal.assists;
       const assist1 = `number ${a0.sweaterNumber} ${a0.firstName.default} ${a0.lastName.default}`;
       const assist2 = `number ${a1.sweaterNumber} ${a1.firstName.default} ${a1.lastName.default}`;
-      fullAnnounce = `${announcePrefix}, scored by number ${goalSweater}, ${scoredBy}. Assisted by ${assist1} and ${assist2}. Time of the goal ${pTime}... That's ${goalLast}'s ${goalCount} ${playerGoalSnip} from ${a0.lastName.default} and ${a1.lastName.default}, at ${pTime}.`;
+      fullAnnounce = `${announcePrefix}, scored by ${scorerPhrase}. Assisted by ${assist1} and ${assist2}. Time of the goal ${pTime}... That's ${goalLast}'s ${goalCount} ${playerGoalSnip} from ${a0.lastName.default} and ${a1.lastName.default}, at ${pTime}.`;
       shortText = `${shortPrefix}${goalLast} (${goalCount}), ${a0.lastName.default} & ${a1.lastName.default} (A) @ ${mostRecentGoal.timeInPeriod}`;
     } else if (numAssists === 1) {
       const [a0] = mostRecentGoal.assists;
       const assist1 = `number ${a0.sweaterNumber} ${a0.firstName.default} ${a0.lastName.default}`;
-      fullAnnounce = `${announcePrefix}, scored by number ${goalSweater}, ${scoredBy}. Assisted by ${assist1}. Time of the goal ${pTime}. ${goalLast}'s ${goalCount} ${playerGoalSnip} from ${a0.lastName.default} at ${pTime}.`;
+      fullAnnounce = `${announcePrefix}, scored by ${scorerPhrase}. Assisted by ${assist1}. Time of the goal ${pTime}. ${goalLast}'s ${goalCount} ${playerGoalSnip} from ${a0.lastName.default} at ${pTime}.`;
       shortText = `${shortPrefix}${goalLast} (${goalCount}), ${a0.lastName.default} (A) @ ${mostRecentGoal.timeInPeriod}`;
     } else {
       const unassistedPrefix = ppg
@@ -139,7 +139,7 @@ export async function getGoalAnnouncement(gameId, announceName, team) {
         : shg
           ? `${announceName} goal, an unassisted short handed goal`
           : `${announceName} goal, an unassisted goal`;
-      fullAnnounce = `${unassistedPrefix}, scored by number ${goalSweater}, ${scoredBy}. Time of the goal ${pTime}. That's ${goalLast}'s ${goalCount} ${playerGoalSnip} at ${pTime}.`;
+      fullAnnounce = `${unassistedPrefix}, scored by ${scorerPhrase}. Time of the goal ${pTime}. That's ${goalLast}'s ${goalCount} ${playerGoalSnip} at ${pTime}.`;
       shortText = `${shortPrefix}${goalLast} (${goalCount}) @ ${mostRecentGoal.timeInPeriod}`;
     }
 
@@ -149,7 +149,7 @@ export async function getGoalAnnouncement(gameId, announceName, team) {
       name: scoredBy,
       firstName: goalFirst,
       lastName: goalLast,
-      number: String(goalSweater),
+      number: goalSweater != null ? String(goalSweater) : "",
       timeOfGoal: mostRecentGoal.timeInPeriod,
       goalNumber: goalCount,
       assists: mostRecentGoal.assists.map(mapAssist)

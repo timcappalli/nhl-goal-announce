@@ -1,6 +1,5 @@
 import express from 'express';
 import morgan from 'morgan';
-import 'dotenv/config';
 import * as utils from './utils.js';
 
 import * as nhl from './nhl.js';
