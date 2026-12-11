@@ -7,7 +7,7 @@ RUN npm ci --omit=dev
 
 FROM dhi.io/node:26@sha256:c20350296f22c621dfe9dea5fc50d149721b6261c20a1862e069caf076ab2b47
 # Kept in sync with package.json by `mise run bump`; checked by test/version.test.js
-ARG VERSION=2026.04.20
+ARG VERSION=2026.12.10
 LABEL org.opencontainers.image.version=$VERSION
 WORKDIR /app
 ENV NODE_ENV=production

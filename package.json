@@ -1,6 +1,6 @@
 {
   "name": "nhl-game-announce",
-  "version": "2026.04.20",
+  "version": "2026.12.10",
   "type": "module",
   "main": "app.js",
   "scripts": {
